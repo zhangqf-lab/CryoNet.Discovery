@@ -1,12 +1,12 @@
-# CryoNet.discovery
+# CryoNet.Discovery
 
 **Sequence-independent protein structure identification from low-resolution Cryo-EM density maps**
 
-CryoNet.discovery is a deep learning framework for identifying protein structural domains directly from cryo-EM density maps without requiring sequence information or atomic model fitting.
+CryoNet.Discovery is a deep learning framework for identifying protein structural domains directly from cryo-EM density maps without requiring sequence information or atomic model fitting.
 
 It enables robust structural identification at low resolutions by embedding density maps and protein domains into a shared representation space and performing similarity search against a <u>D</u>ensity-<u>a</u>ware s<u>t</u>ructure <u>e</u>mbedding <u>D</u>ata<u>b</u>ase (DateDB).
 
-> **Try it online:** Use the [CryoNet.discovery web interface](https://cryonet.ai/discovery/) to submit a density map and explore retrieval results without setting up the local environment.
+> **Try it online:** Use the [CryoNet.Discovery web interface](https://cryonet.ai/discovery/) to submit a density map and explore retrieval results without setting up the local environment.
 
 > DateDB is a prebuilt retrieval database containing precomputed atomic structure embeddings for protein domains annotated under **CATH** or **SCOPe**.
 
@@ -15,10 +15,10 @@ It enables robust structural identification at low resolutions by embedding dens
 </p>
 
 <p align="center">
-<b>Overview of CryoNet.discovery.</b>
+<b>Overview of CryoNet.Discovery.</b>
 </p>
 
-CryoNet.discovery uses a dual-encoder framework:
+CryoNet.Discovery uses a dual-encoder framework:
 
 - **DensityTower** encodes cryo-EM density maps into density embeddings
 - **AtomTower** encodes protein domains into atomic structure embeddings
@@ -29,14 +29,14 @@ CryoNet.discovery uses a dual-encoder framework:
 </p>
 
 <p align="center">
-  <b>The architecture of CryoNet.discovery.</b>
+  <b>The architecture of CryoNet.Discovery.</b>
 </p>
 
 ---
 
 # Overview
 
-CryoNet.discovery provides:
+CryoNet.Discovery provides:
 
 - Sequence-independent structure identification
 - Domain-level structural recognition
@@ -90,7 +90,7 @@ results/example_result.tsv ranked list (before merging by domain type)
 # Repository Structure
 
 ```text
-CryoNet.discovery/
+CryoNet.Discovery/
 │
 ├── ckpt/                                   # pretrained model checkpoints
 │   ├── cath/                               # CATH DateDB
@@ -233,7 +233,7 @@ Download the following files from Zenodo and place them under the default direct
 ## 4. Expected directory layout
 
 ```text
-CryoNet.discovery/
+CryoNet.Discovery/
 │
 ├── ckpt/
 │   ├── AtomTower.pth
@@ -328,7 +328,7 @@ python data_process/cut_domain_map.py
 
 # Citation
 
-If you use CryoNet.discovery, please cite:
+If you use CryoNet.Discovery, please cite:
 
 ```bibtex
 @inproceedings{dai2025cryodomain,
