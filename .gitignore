@@ -1,0 +1,42 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+conda/
+miniconda3/
+
+# Local installers, logs, and temporary files
+Miniconda3-*.sh
+*.log
+*.tmp
+
+# Downloaded model checkpoints and DateDB files
+ckpt/
+*.pth
+*.pt
+*.ckpt
+*.onnx
+
+# User-provided density maps (keep the bundled example)
+data/*.map
+data/*.mrc
+!data/example.map
+
+# Generated inference outputs (keep the documented examples)
+results/*
+!results/example_result.tsv
+!results/example_result_uniq.tsv
