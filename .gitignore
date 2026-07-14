@@ -36,6 +36,9 @@ data/*.map
 data/*.mrc
 !data/example.map
 
+# Local exported source artboards
+figs/*画板*.png
+
 # Generated inference outputs (keep the documented examples)
 results/*
 !results/example_result.tsv
