@@ -120,8 +120,8 @@ CryoNet.Discovery/
 ├── data_process/                           # data preprocessing tools
 │   ├── cut_domain_map.py
 │   ├── cut_domain.py
-│   └── kludo/                              # KluDo code
-│       └── CryoNet.Fit/                    # rigid-body fitting of structures into cryo-EM maps
+│   ├── kludo/                              # KluDo code
+│   └── CryoNet.Fit/                        # rigid-body fitting of structures into cryo-EM maps
 │
 ├── figs/                                   # figures
 │
@@ -329,7 +329,7 @@ python data_process/cut_domain_map.py
 
 `CryoNet.Fit` performs rigid-body fitting of atomic structures into cryo-EM density maps using FFT-based global search and local map-guided refinement. It supports single-structure, multi-structure, and job-directory workflows.
 
-The implementation, installation instructions, and usage examples are available in [`data_process/kludo/CryoNet.Fit`](data_process/kludo/CryoNet.Fit/README.md).
+The implementation, installation instructions, and usage examples are available in [`data_process/CryoNet.Fit`](data_process/CryoNet.Fit/README.md).
 
 ---
 
