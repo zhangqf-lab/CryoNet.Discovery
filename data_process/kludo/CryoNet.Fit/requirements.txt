@@ -1,0 +1,32 @@
+# CryoNet.Fit runtime requirements
+# Tested with Python 3.12 and CUDA-enabled PyTorch 2.5.x.
+
+--extra-index-url https://download.pytorch.org/whl/cu121
+
+# Tensor and scientific computing
+torch>=2.5,<2.6
+numpy>=2.0,<3
+scipy>=1.13,<2
+numba>=0.60
+
+# Density-map I/O and image processing
+mrcfile>=1.5
+scikit-image>=0.24
+
+# Structure parsing and serialization
+biopython>=1.84
+biotite>=1.1.0
+msgpack>=1.1
+msgpack-numpy>=0.4.8
+brotli>=1.1
+
+# Configuration and structure utilities
+ml-collections>=1.0
+pandas>=2.2
+einops>=0.8
+dm-tree>=0.1.8
+
+# Optional helpers not required by run_multi.sh/run_job.sh:
+# scikit-learn>=1.4  # selected metrics helpers
+# tqdm>=4.66          # selected density helper diagnostics
+# pyfftw>=0.13        # optional CPU FFT acceleration
