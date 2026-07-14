@@ -11,7 +11,7 @@ It enables robust structural identification at low resolutions by embedding dens
 > DateDB is a prebuilt retrieval database containing precomputed atomic structure embeddings for protein domains annotated under **CATH** or **SCOPe**.
 
 <p align="center">
-  <img src="figs/overview.png" width="800">
+  <img src="figs/overview.png?v=544248b" width="800">
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@ CryoNet.Discovery uses a dual-encoder framework:
 - The **search module** retrieves structurally similar domains from DateDB using Faiss
 
 <p align="center">
-  <img src="figs/architecture.png" width="800">
+  <img src="figs/architecture.png?v=544248b" width="800">
 </p>
 
 <p align="center">
