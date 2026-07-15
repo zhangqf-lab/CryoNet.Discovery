@@ -214,6 +214,14 @@ The following environments have been tested and verified to run successfully.
 
 Download the complete checkpoint and DateDB bundle (`ckpt.zip`) from the [latest GitHub release](https://github.com/zhangqf-lab/CryoNet.Discovery/releases/latest), then extract it in the repository root.
 
+| File                                 | Size      |
+|--------------------------------------|-----------|
+| DensityTower & AtomTower checkpoints | 1.40 GB   |
+| CATH benchmark DateDB                | 34.49 MB  |
+| SCOPe benchmark DateDB               | 7.66 MB   |
+| Full CATH DateDB                     | 306.83 MB |
+| Full SCOPe DateDB                    | 115.02 MB |
+
 ### 🚨 Usage notes
 
 - Only `DensityTower` and the `DensityTower_search` environment are required to perform retrieval with the provided DateDB.
