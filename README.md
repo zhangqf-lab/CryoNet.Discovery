@@ -22,7 +22,7 @@ CryoNet.Discovery uses a dual-encoder framework:
 
 - **DensityTower** encodes cryo-EM density maps into density embeddings
 - **AtomTower** encodes protein domains into atomic structure embeddings
-- The **search module** retrieves structurally similar domains from DateDB using Faiss
+- The **search module** retrieves structurally similar domains from DateDB using FAISS
 
 <p align="center">
   <img src="figs/architecture.png?v=544248b" width="800">
@@ -41,7 +41,7 @@ CryoNet.Discovery provides:
 - Sequence-independent structure identification
 - Domain-level structural recognition
 - Robust performance on low-resolution cryo-EM maps (6-10 Å)
-- Fast similarity search with Faiss
+- Fast similarity search with FAISS
 - Precomputed <u>D</u>ensity-<u>a</u>ware s<u>t</u>ructure <u>e</u>mbedding <u>D</u>ata<u>b</u>ase (DateDB)
 
 ---
@@ -212,17 +212,7 @@ The following environments have been tested and verified to run successfully.
 
 ## 3. Download pretrained checkpoint and DateDB
 
-> The Zenodo records may remain unavailable until the public release is finalized.
-
-Download the following files from Zenodo and place them under the default directories.
-
-| File                                 | Download | Size |
-|--------------------------------------|----------|------|
-| DensityTower & AtomTower checkpoints | [Download](https://doi.org/10.5281/zenodo.18781413) | 1.40 GB |
-| CATH benchmark DateDB                | [Download](https://doi.org/10.5281/zenodo.18782543) | 34.49 MB |
-| SCOPe benchmark DateDB               | [Download](https://doi.org/10.5281/zenodo.18782619) | 7.66 MB |
-| Full CATH DateDB                     | [Download](https://doi.org/10.5281/zenodo.18782463) | 306.83 MB |
-| Full SCOPe DateDB                    | [Download](https://doi.org/10.5281/zenodo.18782583) | 115.02 MB |
+Download the complete checkpoint and DateDB bundle (`ckpt.zip`) from the [latest GitHub release](https://github.com/zhangqf-lab/CryoNet.Discovery/releases/latest), then extract it in the repository root.
 
 ### 🚨 Usage notes
 
