@@ -11,7 +11,7 @@ It enables robust structural identification at low resolutions by embedding dens
 > DateDB is a prebuilt retrieval database containing precomputed atomic structure embeddings for protein domains annotated under **CATH** or **SCOPe**.
 
 <p align="center">
-  <img src="figs/overview.png?v=544248b" width="800">
+  <img src="figs/overview.png?v=20260729" width="800">
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@ CryoNet.Discovery uses a dual-encoder framework:
 - The **search module** retrieves structurally similar domains from DateDB using FAISS
 
 <p align="center">
-  <img src="figs/architecture.png?v=544248b" width="800">
+  <img src="figs/architecture.png?v=20260729" width="800">
 </p>
 
 <p align="center">
@@ -334,6 +334,22 @@ The implementation, installation instructions, and usage examples are available 
 # Citation
 
 If you use CryoNet.Discovery, please cite:
+
+### CryoNet.Discovery
+
+Dai, M., Xu, K., Fei, Y., Zhang, Y., Yang, R., Lei, J., & Zhang, Q. C. (2026). CryoNet.Discovery identifies protein structures from cryo-EM density maps across resolutions through cross-modal recognition. *LangTaoSha Preprint Server*. [https://doi.org/10.65215/LTSpreprints.2026.07.27.000296](https://doi.org/10.65215/LTSpreprints.2026.07.27.000296)
+
+```bibtex
+@article{dai2026cryonetdiscovery,
+  title={CryoNet.Discovery Identifies Protein Structures from Cryo-EM Density Maps across Resolutions through Cross-Modal Recognition},
+  author={Dai, Muzhi and Xu, Kui and Fei, Yuhan and Zhang, Yunjian and Yang, Ruiyun and Lei, Jianlin and Zhang, Qiangfeng Cliff},
+  journal={LangTaoSha Preprint Server},
+  year={2026},
+  doi={10.65215/LTSpreprints.2026.07.27.000296}
+}
+```
+
+### CryoDomain
 
 ```bibtex
 @inproceedings{dai2025cryodomain,
