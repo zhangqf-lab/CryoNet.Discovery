@@ -1,6 +1,6 @@
 # CryoNet.Discovery
 
-**Sequence-independent protein structure identification from low-resolution Cryo-EM density maps**
+**CryoNet.Discovery identifies protein structures from cryo-EM density maps across resolutions through cross-modal recognition**
 
 CryoNet.Discovery is a deep learning framework for identifying protein structural domains directly from cryo-EM density maps without requiring sequence information or atomic model fitting.
 
