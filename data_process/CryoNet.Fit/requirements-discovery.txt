@@ -1,0 +1,25 @@
+# Reference Discovery scoring process on Linux x86_64, Python 3.12.13.
+# Use a separate environment from the retrieval and feature stages.
+# This reproduces the installed PyTorch build. Fit itself runs on CPU.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
+numpy==2.4.4
+scipy==1.17.1
+pyFFTW==0.15.1
+numba==0.65.1
+llvmlite==0.47.0
+mrcfile==1.5.4
+scikit-image==0.26.0
+biopython==1.87
+biotite==1.6.0
+biotraj==1.2.2
+msgpack==1.1.2
+msgpack-numpy==0.4.8
+brotli==1.2.0
+ml_collections==1.1.0
+pandas==3.0.2
+einops==0.8.2
+dm-tree==0.1.10
+six==1.17.0
+tqdm==4.67.3
+typing_extensions==4.15.0

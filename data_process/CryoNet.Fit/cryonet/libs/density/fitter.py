@@ -406,6 +406,7 @@ class Fitter:
         self._ref_cache_key = None
         self._ref_fft_cache_key = None
         self.fast_target_search = os.environ.get("CRYONET_FIT_FAST_TARGET", "0") == "1"
+        self.discovery_scoring = os.environ.get("CRYONET_FIT_DISCOVERY") == "1"
         self._tgt_map_is_fast = False
 
         if type(self.ref_path) is str:
@@ -495,7 +496,8 @@ class Fitter:
             import pyfftw.config
 
             pyfftw.config.PLANNER_EFFORT = "FFTW_MEASURE"
-            pyfftw.config.NUM_THREADS = max(os.cpu_count() - 2, 2)  # Maybe the CPU is sweating too much?
+            # Discovery parallelizes across candidates and uses one FFT thread.
+            pyfftw.config.NUM_THREADS = 1 if self.discovery_scoring else max((os.cpu_count() or 1) - 2, 2)
 
     @classmethod
     def _cache_get(cls, cache, key):
@@ -757,14 +759,13 @@ class Fitter:
                 ): rot_ang
                 for rot_ang in self.angle_comb
             }
-            i= 0
-            for future in concurrent.futures.as_completed(futures):
-                # rot_ang = futures[future]
+            # Stable sorting below uses the first submitted rotation to break
+            # exact score ties in Discovery, independent of worker scheduling.
+            completed = futures if self.discovery_scoring else concurrent.futures.as_completed(futures)
+            for i, future in enumerate(completed):
                 result = future.result()
                 result['id'] = i
-                # pbar.update(1)
                 self.result_list.append(result)
-                i += 1
             del futures
             gc.collect()
 
@@ -915,12 +916,12 @@ class Fitter:
                     for rot_ang in curr_refine_ang_list
                 }
 
-                i = 0
-                for future in concurrent.futures.as_completed(futures):
+                # Match the coarse-search tie rule in the angular refinement.
+                completed = futures if self.discovery_scoring else concurrent.futures.as_completed(futures)
+                for i, future in enumerate(completed):
                     result = future.result()
                     result['id'] = i
                     curr_result_list.append(result)
-                    i += 1
                 executor.shutdown(wait=True)
             if self.ldp_recall_mode:
                 self._calc_ldp_recall(curr_result_list, progress_bar=False)
@@ -1489,7 +1490,9 @@ class Fitter:
         result['score'] = score / self.ref_map.new_data.size
         result['angle'] = rot_ang
         result['vox_trans'] = vox_trans
-        if not self.gpu:
+        # The Discovery scorer only consumes the pose and score. Keeping the
+        # vector volume of every sampled rotation can exhaust host memory.
+        if not self.gpu and (return_data or not self.discovery_scoring):
             result['vec'] = new_vec
         result['real_trans'] = self._convert_trans(result["angle"], result["vox_trans"])
 
@@ -1687,9 +1690,11 @@ class Fitter:
         # get relative new positions from center
         new_pos = new_pos_grid - cent
 
-        # reversely rotate the new position lists to get old positions
-        # Use matrix multiplication directly instead of einsum for better performance
-        old_pos = (new_pos @ mtx.T) + cent
+        # Pose export samples source voxels by the inverse rotation. For row
+        # vectors Q = P @ R.T, the source positions are P = Q @ R. Keep the
+        # established transform for ranking features and standalone fitting.
+        pose = os.environ.get("CRYONET_FIT_DISCOVERY_POSE") == "1"
+        old_pos = (new_pos @ (mtx if pose else mtx.T)) + cent
         old_pos = np.round(old_pos)  # round old positions to nearest integer (nearest voxel)
 
         # init new vec and dens array

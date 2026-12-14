@@ -453,19 +453,27 @@ def mol_atom_density_np(atom_coords, atom_weight, res=3.0, voxel_size=1.0):
     gbox = int(grid_edg * gauss_radius)
     grid_size = (gbox+1) * step_size
     gauss_grid = np.exp(-(np.arange(grid_size) / (gauss_radius * step_size))**2)
+    # The Discovery ranking model was calibrated with an unextended lookup
+    # table. An out-of-grid candidate has a missing score in this mode.
+    strict_grid = os.environ.get("CRYONET_FIT_DISCOVERY") == "1"
+
+    def grid_index(delta):
+        index = int(np.fabs(delta) * step_size)
+        if strict_grid and index >= grid_size:
+            raise ValueError("Gaussian density lookup outside the reference grid")
+        return min(index, grid_size - 1)
 
     def mol_atom(x, y, z):
 
         ii,jj,kk = [],[],[]
-        max_grid_idx = len(gauss_grid) - 1
         for k in range(-gbox, gbox):
-            ind = min(int(np.fabs(k - z) * step_size), max_grid_idx)
+            ind = grid_index(k - z)
             kk.append(gauss_grid[ind])
         for j in range(-gbox, gbox):
-            ind = min(int(np.fabs(j - y) * step_size), max_grid_idx)
+            ind = grid_index(j - y)
             jj.append(gauss_grid[ind])
         for i in range(-gbox, gbox):
-            ind = min(int(np.fabs(i - x) * step_size), max_grid_idx)
+            ind = grid_index(i - x)
             ii.append(gauss_grid[ind])
         ade = np.einsum('i,j,k',ii,jj,kk)
         return ade

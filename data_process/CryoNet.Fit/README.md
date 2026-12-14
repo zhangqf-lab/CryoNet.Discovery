@@ -13,7 +13,49 @@ CryoNet.Fit performs rigid-body fitting of atomic structures into cryo-EM densit
 - Two-stage high-throughput screening. For many PDB inputs, `--refine-top-k N` coarse-fits all inputs first, then runs the expensive local refinement only for the top-N coarse hits.
 - GPU acceleration with memory controls. GPU batch size and worker count are capped from current free memory; outer multi-structure parallelism can wait on a memory gate instead of oversubscribing the GPU.
 
-## Installation
+## Discovery ranking
+
+Follow the [Discovery setup](../../README.md) to reproduce the ranking pipeline.
+For its separate fitting environment, install `requirements-discovery.txt` with
+Python 3.12.13 on Linux x86-64. The standalone installation below uses different
+package versions.
+
+The [ranking adapter](../../code/search/fit_adapter.py) runs CPU Fit on batches of
+at most ten class representatives. It passes the query resolution in ångströms,
+a density threshold of zero, a 2 Å search grid and a 45° angular interval.
+Each representative receives up to 20 iterations per local refinement stage.
+Density refinement uses bounds of 8° and 16 Å. The subsequent atom sampling
+stage and optional density polish use 3° and 3 Å. The ranking model uses
+the Pearson correlation over voxels with positive simulated density at the
+fitted pose.
+
+For reproducibility use the pinned CPU environment and the same CPU model.
+Switching between AMD EPYC 9754 and Intel Xeon Gold 6448H can change the
+local optimum and the order of closely scored classes even with the same
+input files and package versions. GPU fitting uses a different numerical path.
+
+The adapter sets `CRYONET_FIT_DISCOVERY=1` in the child process. This uses one
+FFT thread, breaks exact FFT score ties in rotation grid order, discards unused
+rotation volumes and preserves the reference Gaussian lookup range.
+A structure outside that range produces a warning and
+a missing score, imputed from the median of valid scores for the same map.
+If the entire pool is out of range, the ranking code warns and assigns zero
+to the density term. All other fitting errors stop the query.
+Standalone Fit keeps its default grid boundary handling.
+
+## Optional Top-1 pose
+
+The [pose initializer](../../code/search/pose_seed.py) runs after class ranking.
+It enables `CRYONET_FIT_DISCOVERY_POSE=1` only in the additional CPU Fit
+process so coordinates are sampled with the inverse rotation. It then tests
+each direction of the long axis at the fitted center and the map centroid.
+At each start, the spin grid has 30° steps. Up to three seeds separated by
+at least 60° and an unrotated start undergo rigid refinement against two
+Gaussian-smoothed maps. The selected pose maximizes the mass-weighted
+density at the atoms, with the starting fit retained as a candidate.
+This procedure does not change the ranking or its density CC values.
+
+## Standalone installation
 
 ```bash
 conda create -n cryonet.fit python=3.12 -y
@@ -67,7 +109,7 @@ Important options:
 -g, --gpu-id ID                Select physical GPU via CUDA_VISIBLE_DEVICES
 --refine-top-k N               Coarse-fit all inputs, then local-refine only top-N by coarse corr
 --no-local-refine              Disable local rigid-body refinement
---local-refine-iters N         Local refinement max iterations. Default: 80
+--local-refine-iters N         Local refinement max iterations. Default: 20
 --local-refine-rot D           Local rotation bound in degrees. Default: 8.0
 --local-refine-shift A         Local shift bound in Angstrom. Default: 16.0
 --local-refine-resolution R    Local refinement scoring resolution. Default: final resolution
@@ -104,7 +146,7 @@ Outputs are written under:
 /data1/jobs/<jobid>/fit_multi/<name>/
 ```
 
-The main fitted structure is `<name>.pdb`, alternative candidates are saved with score suffixes, and `summary.tsv` records input, output, corr, runtime, and status.
+The main fitted structure is `<name>.pdb`, alternative candidates are saved with score suffixes, and `fit_summary.tsv` records input, output, corr, runtime, and status.
 
 ## Parallelism And GPU Memory Safety
 
@@ -119,7 +161,7 @@ For screening tens or hundreds of PDB files, use the two-stage workflow:
 ./run_multi.sh map.mrc pdbs.list -o fit_multi -r 3.1 -t 0 -b 128 -w 10 --refine-top-k 10 --force
 ```
 
-This writes coarse outputs for all inputs and overwrites the selected top-N outputs with locally refined poses. Use `--no-local-refine` for pure coarse screening, or omit `--refine-top-k` when every input must be locally refined.
+This writes coarse outputs for all inputs and overwrites the selected top-N outputs with locally refined poses. Use `--no-local-refine` for pure coarse screening, or pass `--refine-top-k 0` to locally refine every input.
 
 GPU memory safeguards:
 
@@ -136,7 +178,7 @@ CRYONET_FIT_GPU_FIT_RESERVE_GB   Reserved memory estimate per concurrent fit. De
 CRYONET_FIT_GPU_MEM_POLL_SEC     Wait interval while the fit gate is blocked. Default: 2
 CRYONET_FIT_FIT_WORKERS          Outer fit worker count, set by run_multi.sh -j
 CRYONET_FIT_MAX_AUTO_FIT_WORKERS Maximum auto-selected outer fit workers. Default: min(16, CPU/4, input_count)
-CRYONET_FIT_REFINE_TOP_K         Default value for --refine-top-k. Default: 0
+CRYONET_FIT_REFINE_TOP_K         Default value for --refine-top-k. Default: 10
 CRYONET_FIT_TRUE_BATCH           Set 0 to disable vectorized batched GPU search. Default: 1
 ```
 

@@ -5,10 +5,17 @@ from einops import rearrange
 from einops.layers.torch import Rearrange, Reduce
 from timm.models.layers import trunc_normal_, DropPath
 from functools import partial
-from frn import FilterResponseNorm3d
 import torch.nn.functional as F
-from unet3d_density.buildingblocks import Encoder, Decoder, DoubleConv, ExtResNetBlock
-from unet3d_density.utils import number_of_features_per_level
+
+if __package__:
+    from .frn import FilterResponseNorm3d
+    from .unet3d_density.buildingblocks import Encoder, Decoder, DoubleConv, ExtResNetBlock
+    from .unet3d_density.utils import number_of_features_per_level
+else:
+    from frn import FilterResponseNorm3d
+    from unet3d_density.buildingblocks import Encoder, Decoder, DoubleConv, ExtResNetBlock
+    from unet3d_density.utils import number_of_features_per_level
+
 
 class WMSA(nn.Module):
 

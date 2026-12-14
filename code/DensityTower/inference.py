@@ -1,110 +1,120 @@
-import pickle, copy
-import sys
+"""Encode one segmented map using the preprocessing used in the benchmark."""
+
+import argparse
+import pickle
+from pathlib import Path
+
 import torch
-import numpy as np
 from torch import nn
 
-from model import SCUNet
-from densityinfo import DensityInfo
+if __package__:
+    from .densityinfo import DensityInfo
+    from .model import SCUNet
+else:
+    from densityinfo import DensityInfo
+    from model import SCUNet
 
-torch.set_num_threads(30)
 
-def cut_density(map_ori):
-    map_ori = map_ori.numpy()
-    m = map_ori.mean()
-    u = map_ori.std()
-    map_ori[map_ori <= m + 3 * u] = -10
-    coords = np.array(np.where(map_ori > -10))
-    if coords.shape[1] == 0:
-        return 0, 0, 0, 0, 0, 0
-    x_max = np.max(coords[0])+1
-    y_max = np.max(coords[1])+1
-    z_max = np.max(coords[2])+1
-    x_min = np.min(coords[0])
-    y_min = np.min(coords[1])
-    z_min = np.min(coords[2])
-    a0 = 1+np.max(coords[0]) - np.min(coords[0])
-    a1 = 1+np.max(coords[1]) - np.min(coords[1])
-    a2 = 1+np.max(coords[2]) - np.min(coords[2])
-    if a0 % 2 != 0:
-        x_max = x_max - a0 % 2
-    if a1 % 2 != 0:
-        y_max = y_max - a1 % 2
-    if a2 % 2 != 0:
-        z_max = z_max - a2 % 2
+ROOT = Path(__file__).resolve().parents[2]
 
-    return x_min, x_max, y_min, y_max, z_min, z_max
 
-def conv_ConstantPad3d(data_map, min_value):
-    shape_ori = data_map.shape
-    shape_max = max(shape_ori)
-    for i in range (1, 100):
-        if shape_max <= 48 * i:
-            shape_want = 48 * i
-            break
-    x_up = int((shape_want - shape_ori[0])/2)
-    x_down = shape_want - shape_ori[0] - x_up
-    y_up = int((shape_want - shape_ori[1])/2)
-    y_down = shape_want - shape_ori[1] - y_up
-    z_up = int((shape_want - shape_ori[2])/2)
-    z_down = shape_want - shape_ori[2] - z_up
-    ConstantPad = nn.ConstantPad3d(padding=(z_up, z_down, y_up, y_down, x_up, x_down), value=min_value)
-    data1 = ConstantPad(data_map)
+def load_model(checkpoint=None, device="auto", threads=None):
+    """Load a trusted Discovery checkpoint once for repeated map inference."""
+    if device == "auto":
+        device = "cuda:0" if torch.cuda.is_available() else "cpu"
+    device = torch.device(device)
+    if device.type not in ("cpu", "cuda"):
+        raise ValueError("Expected cpu, cuda or cuda:N")
+    if device.type == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA requested but unavailable. Use --device cpu.")
+    if threads is None:
+        threads = 1 if device.type == "cuda" else 8
+    if threads < 1:
+        raise ValueError("threads must be positive")
+    torch.set_num_threads(threads)
 
-    return data1
-
-@torch.no_grad()
-def inference(model, emdb_file_name, device):
-    model.eval()
-    mrc_posi_i_obj = DensityInfo(mrc_path=emdb_file_name)
-    mrc_posi_i_obj.scale(apix=1.0)
-    data_x_posi_i = mrc_posi_i_obj.get_density()
-    x_min, x_max, y_min, y_max, z_min, z_max = cut_density(copy.deepcopy(data_x_posi_i))
-    if x_min==x_max or y_min==y_max or z_min==z_max:
-        pass
-    else:
-        data_x_posi_i = data_x_posi_i[x_min:x_max, y_min:y_max, z_min:z_max]
-    m = data_x_posi_i.mean()
-    u = data_x_posi_i.std()
-    if u != 0:
-        data_x_posi_i = (data_x_posi_i - m) / u
-    min_value = data_x_posi_i.min()
-    data_x_posi_i = conv_ConstantPad3d(data_x_posi_i, min_value)
-    data_x_posi_i = torch.unsqueeze(data_x_posi_i, 0)
-    data_x_posi_i = torch.unsqueeze(data_x_posi_i, 0)
-    data_x_posi_i = data_x_posi_i.to(device)
-
-    density_feature = model(data_x_posi_i)
-    density_feature = torch.squeeze(density_feature, 0)
-    density_feature = torch.squeeze(density_feature, 0)
-    density_feature = torch.squeeze(density_feature, 0)
-    density_feature = torch.squeeze(density_feature, 0)
-
-    return list(density_feature.cpu().numpy())
-
-device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-
-model = SCUNet(
+    # Match the float32 replay on both hosts. CPU and GPU reductions can differ.
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    torch.backends.cudnn.benchmark = False
+    model = SCUNet(
         in_nc=1,
-        config=[2,2,2,2,2,2,2,2,2],
+        config=[2] * 9,
         dim=64,
         drop_path_rate=0.3,
         input_resolution=48,
         head_dim=16,
         window_size=3,
     )
-model = model.to(device)
-data_dir_density = sys.argv[1] + '/'
-input_map = sys.argv[2]
-dir = '../../ckpt/DensityTower.pth'
-checkpoint = torch.load(dir, map_location=device)
-model.load_state_dict(checkpoint['net'])
+    path = checkpoint or ROOT / "ckpt" / "DensityTower.pth"
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    model.load_state_dict(state["net"], strict=True)
+    return model.float().to(device).eval()
 
-density_embedding = []
-embedding_density_i = inference(model, data_dir_density + input_map, device)
-density_embedding.append(embedding_density_i)
 
-per_file = input_map.split('.')[0] + '_'
-density_embedding_file = open("../../results/" + per_file + "densityembedding.txt", "wb")
-pickle.dump(density_embedding, density_embedding_file)
-density_embedding_file.close()
+def conv_ConstantPad3d(data_map, min_value):
+    """Center the map in a cube whose side is the next multiple of 48."""
+    side = ((max(data_map.shape) + 47) // 48) * 48
+    padding = []
+    for dim in reversed(data_map.shape):
+        gap = side - dim
+        padding.extend((gap // 2, gap - gap // 2))
+    return nn.ConstantPad3d(tuple(padding), min_value)(data_map)
+
+
+def preprocess_map(emdb_file_name):
+    """Resample the complete input region at 1 Å before normalization."""
+    path = Path(emdb_file_name)
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    info = DensityInfo(mrc_path=str(path))
+    info.scale(apix=1.0)
+    density = info.get_density()
+    if density.ndim != 3 or density.numel() < 2 or not torch.isfinite(density).all():
+        raise ValueError(f"Expected a finite 3D density map with at least two voxels: {path}")
+
+    # The benchmark maps are already segmented. A second crop changes these
+    # statistics and can also change the padded side length.
+    std = density.std()
+    if std != 0:
+        density = (density - density.mean()) / std
+    padded = conv_ConstantPad3d(density, density.min())
+    return padded[None, None]
+
+
+@torch.no_grad()
+def inference(model, emdb_file_name, device=None):
+    """Return the 128 float32 components used by the DateDB search."""
+    if device is None:
+        device = next(model.parameters()).device
+    device = torch.device(device)
+    model.eval()
+    with torch.autocast(device_type=device.type, enabled=False):
+        data = preprocess_map(emdb_file_name).to(device)
+        embedding = model(data).reshape(128).cpu()
+    if not torch.isfinite(embedding).all():
+        raise ValueError(f"Non-finite density embedding for {emdb_file_name}")
+    return list(embedding.numpy())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input_data_dir", type=Path)
+    parser.add_argument("input_data_name", type=Path)
+    parser.add_argument("--device", default="auto", help="auto, cpu, cuda or cuda:N")
+    parser.add_argument("--threads", type=int, help="CPU threads (CPU 8, GPU 1)")
+    parser.add_argument("--checkpoint", type=Path, help="Path to DensityTower.pth")
+    parser.add_argument("--output", type=Path, help="Output embedding pickle")
+    args = parser.parse_args()
+    torch.set_num_interop_threads(1)
+    model = load_model(args.checkpoint, args.device, args.threads)
+    embedding = inference(model, args.input_data_dir / args.input_data_name)
+    stem = args.input_data_name.name.split(".")[0]
+    output = args.output or ROOT / "results" / f"{stem}_densityembedding.txt"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("wb") as stream:
+        pickle.dump([embedding], stream)
+
+
+if __name__ == "__main__":
+    main()

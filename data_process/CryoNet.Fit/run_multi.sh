@@ -27,7 +27,7 @@ Options:
   -j fit_workers Concurrent structure fits on one GPU. Default: auto
   -g gpu_id      Use one specific physical GPU via CUDA_VISIBLE_DEVICES
   --no-local-refine       Disable local rigid-body refinement
-  --local-refine-iters N  Local refinement max iterations. Default: 80
+  --local-refine-iters N  Local refinement max iterations. Default: 20
   --local-refine-rot D    Local refinement rotation bound in degrees. Default: 8.0
   --local-refine-shift A  Local refinement shift bound in Angstrom. Default: 16.0
   --local-refine-resolution R  Local refinement scoring resolution. Default: fit resolution

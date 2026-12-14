@@ -71,9 +71,10 @@ class MRCHeader:
         z = int(self.fields["nzstart"])
         x0, y0, z0 = self.get_origin()
         apix = self.get_apix()
-        offset = [x + x0/apix, y + y0/apix, z + z0/apix]
         crs = self.get_crs()
-        return [offset[crs[0]], offset[crs[1]], offset[crs[2]]]
+        starts = [x, y, z]
+        return [starts[crs.index(axis)] + origin/apix
+                for axis, origin in enumerate((x0, y0, z0))]
 
     def get_apix(self):
         return self.fields['xlen']/self.fields['mx']
@@ -127,6 +128,9 @@ class MRC:
         self.headerf = header.fields
         self.ext_header = header.extended_header
         self.apix  = header.get_apix()
-        self.offset = header.get_offset()
         crs = header.get_crs()
-        self.data = data.T.transpose(crs[0],crs[1],crs[2])
+        if sorted(crs) != [0, 1, 2]:
+            raise ValueError("MRC column, row and section axes must form an XYZ permutation")
+        self.offset = header.get_offset()
+        # data.T is in column, row, section order. Locate X, Y and Z in it.
+        self.data = data.T.transpose(tuple(crs.index(axis) for axis in range(3)))
