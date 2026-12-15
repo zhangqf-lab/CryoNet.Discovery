@@ -30,6 +30,7 @@ ckpt/
 *.pt
 *.ckpt
 *.onnx
+/data_process/kludo/sm_classifier.pkl.bz2
 
 # User-provided density maps (keep the bundled example)
 data/*.map
