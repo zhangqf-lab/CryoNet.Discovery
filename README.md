@@ -61,10 +61,8 @@ wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
 bash Miniconda3-latest-Linux-x86_64.sh -b -p "$PWD/miniconda3"
 source ./miniconda3/etc/profile.d/conda.sh
 
-# Step 3: Create the DensityTower_search environment
-cd env
-bash setup_env_DensityTower_search.sh
-cd ..
+# Step 3: Install retrieval only. Append "cpu rerank" to include fitting and reranking.
+bash env/setup_env_DensityTower_search.sh
 
 # Step 4: Download and verify checkpoints and DateDB
 wget https://github.com/zhangqf-lab/CryoNet.Discovery/releases/download/ckpt/ckpt.zip
@@ -167,17 +165,22 @@ source ./miniconda3/etc/profile.d/conda.sh
 #### DensityTower environment + Retrieval environment:
 
 ```bash
-cd env
-bash setup_env_DensityTower_search.sh
-cd ..
+bash env/setup_env_DensityTower_search.sh
 conda activate DensityTower_search
 ```
 
-The default is CPU. For GPU encoding, pass `cuda` to the installer and use `--device cuda` for inference. The installer requires a fresh environment path.
+The default is CPU. For GPU encoding, pass `cuda` to the installer and use `--device cuda` for inference. The installer requires fresh environment paths. If you set `DISCOVERY_ENVS` to a custom directory, activate the absolute path printed by the installer. Set `DISCOVERY_PYPI_URL` to use a mirror instead of PyPI.
 
 #### Reranking environments (Optional)
 
-Keep `DensityTower_search` active. Install both environments once, then export the executable paths in each shell.
+For a fresh installation, the following command creates all three inference environments in one step. Skip the retrieval-only installation above. Replace `cpu` with `cuda` for GPU encoding. Activating the search environment sets both Python paths automatically.
+
+```bash
+bash env/setup_env_DensityTower_search.sh cpu rerank
+conda activate DensityTower_search
+```
+
+If you already installed retrieval only, add the two environments once and export their paths in each shell.
 
 ```bash
 bash env/setup_env_DensityTower_search.sh rerank
@@ -205,7 +208,7 @@ We verified inference on the following systems.
 | Stage | Platform and Python | Key packages |
 | --- | --- | --- |
 | CPU DensityTower | Linux, AMD EPYC 9754, Python 3.8.19 | PyTorch 2.0.1 CPU, torchvision 0.15.2, MKL 2021.4, Pillow 9.4.0 |
-| GPU DensityTower | Linux, NVIDIA A800-SXM4 40 GB, Python 3.8.8 | PyTorch 2.0.1, torchvision 0.15.2, CUDA 11.7, cuDNN 8.5, Pillow 9.3.0 |
+| GPU DensityTower | Linux, NVIDIA A800-SXM4 40 GB, Python 3.8.8 | PyTorch 2.0.1, torchvision 0.15.2, CUDA 11.7, cuDNN 8.5, Pillow 9.4.0 |
 | Retrieval | Both tower environments | NumPy 1.24.4, SciPy 1.10.1, timm 0.4.12, einops 0.3.2, mrcfile 1.3.0 |
 | Feature extraction | CPU, Python 3.10.19 | NumPy 2.2.6, SciPy 1.15.3, mrcfile 1.5.4 |
 | Fit and optional model | CPU, Python 3.12.13 | [Pinned packages](data_process/CryoNet.Fit/requirements-discovery.txt), including NumPy 2.4.4, SciPy 1.17.1, pyFFTW 0.15.1 and PyTorch 2.11.0+cu128 |
