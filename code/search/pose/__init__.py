@@ -14,7 +14,7 @@ from .structure import atoms, export_candidate, save, with_xyz, xyz
 
 
 def _digest(path):
-    return hashlib.sha256(Path(path).read_bytes()).digest()
+    return hashlib.blake2b(Path(path).read_bytes(), digest_size=32).digest()
 
 
 def refine_top1(mrc, resolution, raw_input, seed_pose, other_members, out):

@@ -64,9 +64,9 @@ source ./miniconda3/etc/profile.d/conda.sh
 # Step 3: Install retrieval only. Append "cpu rerank" to include fitting and reranking.
 bash env/setup_env_DensityTower_search.sh
 
-# Step 4: Download and verify checkpoints and DateDB
+# Step 4: Download and extract checkpoints and DateDB
 wget https://github.com/zhangqf-lab/CryoNet.Discovery/releases/download/ckpt/ckpt.zip
-echo 'f062c47db4ac8a6dc79d26718336b965d132e074eaeb37e920a23832f26759a9  ckpt.zip' | sha256sum -c - && unzip -q ckpt.zip
+unzip -q ckpt.zip
 
 # Step 5: Activate the DensityTower_search environment
 conda activate DensityTower_search
@@ -226,7 +226,7 @@ Hardware, thread counts and FFT planning can affect close rankings and refined c
 
 ## 3. Download pretrained checkpoint and DateDB
 
-Download the complete checkpoint and DateDB bundle (`ckpt.zip`) from the [checkpoint release](https://github.com/zhangqf-lab/CryoNet.Discovery/releases/tag/ckpt), then verify and extract it as shown in [Quick start](#quick-start). DateDB uses Python pickle, so load only trusted files.
+Download the complete checkpoint and DateDB bundle (`ckpt.zip`) from the [checkpoint release](https://github.com/zhangqf-lab/CryoNet.Discovery/releases/tag/ckpt), then extract it as shown in [Quick start](#quick-start). DateDB uses Python pickle, so load only trusted files.
 
 | File                                 | Size      |
 |--------------------------------------|-----------|
@@ -309,7 +309,7 @@ bash code/run.sh inputs/cath_map emd_5r_chimera_7546_D_1.map cath_benchmark \
     --device cpu --workers 10 --top1-model --output results/single
 ```
 
-For automatic resolution lookup and map verification, replace `--resolution 3.8` with `--data-dir /path/to/query_lists`. This optional directory (default `data_list`) must supply `intermediatetohigh_<database>_bench.txt`, `low_<database>_bench.txt` and `benchmark_maps.sha256`. If providing the resolution directly, check the query ID and map yourself.
+For automatic resolution lookup, replace `--resolution 3.8` with `--data-dir /path/to/query_lists`. This optional directory (default `data_list`) must supply `intermediatetohigh_<database>_bench.txt` and `low_<database>_bench.txt`. Check that the map matches the query ID.
 
 1. Search ranks 128-component embeddings by squared L2 distance in float32, preserving DateDB order for ties.
 2. [CryoNet.Fit](data_process/CryoNet.Fit/README.md#discovery-ranking) fits the nearest structure from each of the first 100 distinct classes. The [scorer](code/search/rerank.py) combines five times the native density CC with [15 retrieval, shape and local density features](code/search/features.py) using float64 and [weights](code/search/weights.json) for ≤6 Å or >6 Å. The remaining classes keep their original order.

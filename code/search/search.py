@@ -1,7 +1,6 @@
 """Retrieve structures and optionally rerank the first 100 distinct classes."""
 import argparse
 import csv
-import hashlib
 import json
 import math
 import os
@@ -10,7 +9,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import warnings
 from collections import defaultdict
 from pathlib import Path
 
@@ -72,26 +70,6 @@ def query_resolution(dataset, query_id, data_dir=ROOT / "data_list"):
             if emdb + "_" + domain.split("_", 1)[1] == query_id:
                 return float(resolution)
     raise ValueError(f"Unknown {dataset} benchmark query {query_id!r}")
-
-
-def check_map(path, dataset, query_id, data_dir=ROOT / "data_list"):
-    """Catch ID mix-ups while allowing locally regenerated segment files."""
-    expected = f"{dataset}_map/emd_5r_chimera_{query_id}.map"
-    manifest = data_dir / "benchmark_maps.sha256"
-    hashes = {name: digest for digest, name in
-              (line.split() for line in manifest.read_text().splitlines())}
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    checksum = digest.hexdigest()
-    if expected not in hashes:
-        raise ValueError(f"No checksum for {expected} in {manifest}")
-    if hashes[expected] != checksum:
-        if checksum in hashes.values():
-            raise ValueError(f"{path} belongs to a different benchmark query")
-        warnings.warn(f"{path} differs from the archived {expected}. "
-                      "Verify segmentation, resolution and map ID before comparing ranks.")
 
 
 def cpu_environment():
@@ -183,7 +161,7 @@ def main():
     parser.add_argument("--query-id", help="Archived query, e.g. 7546_D_1. Uses held-out weights.")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--resolution", type=float, help="Map resolution in Å. Use alone for new maps.")
-    mode.add_argument("--data-dir", type=Path, help="External query lists and checksums for --query-id")
+    mode.add_argument("--data-dir", type=Path, help="External query lists for --query-id")
     mode.add_argument("--retrieval-only", action="store_true", help="Skip fitting and reranking.")
     parser.add_argument("--top1-model", action="store_true",
                         help="After reranking, select and refine a member of the first class.")
@@ -224,9 +202,8 @@ def main():
             data_dir = args.data_dir or ROOT / "data_list"
             try:
                 resolution = query_resolution(dataset, args.query_id, data_dir)
-                check_map(source, dataset, args.query_id, data_dir)
             except FileNotFoundError as exc:
-                parser.error(f"{exc}. Supply --resolution in Å or --data-dir with query lists and checksums")
+                parser.error(f"{exc}. Supply --resolution in Å or --data-dir with query lists")
             except ValueError as exc:
                 parser.error(str(exc))
     elif args.data_dir is not None:
