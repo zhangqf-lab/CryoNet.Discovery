@@ -7,12 +7,8 @@ from pathlib import Path
 import torch
 from torch import nn
 
-if __package__:
-    from .densityinfo import DensityInfo
-    from .model import SCUNet
-else:
-    from densityinfo import DensityInfo
-    from model import SCUNet
+from densityinfo import DensityInfo
+from model import SCUNet
 
 
 ROOT = Path(__file__).resolve().parents[2]

@@ -15,47 +15,11 @@ CryoNet.Fit performs rigid-body fitting of atomic structures into cryo-EM densit
 
 ## Discovery ranking
 
-Follow the [Discovery setup](../../README.md) to reproduce the ranking pipeline.
-For its separate fitting environment, install `requirements-discovery.txt` with
-Python 3.12.13 on Linux x86-64. The standalone installation below uses different
-package versions.
+Use the [Discovery environments](../../README.md#reranking-environments-optional) for inference. The [adapter](../../code/search/fit_adapter.py) runs CPU fitting in batches of up to ten representatives, using the original resolution, a zero density threshold, a 2 Å grid, a 45° angular interval and 20 local refinement iterations. Its density CC is the Pearson correlation over voxels with positive simulated density. Out-of-grid fits use the median valid CC for that map. If none are valid, the density term contributes zero and the program warns.
 
-The [ranking adapter](../../code/search/fit_adapter.py) runs CPU Fit on batches of
-at most ten class representatives. It passes the query resolution in ångströms,
-a density threshold of zero, a 2 Å search grid and a 45° angular interval.
-Each representative receives up to 20 iterations per local refinement stage.
-Density refinement uses bounds of 8° and 16 Å. The subsequent atom sampling
-stage and optional density polish use 3° and 3 Å. The ranking model uses
-the Pearson correlation over voxels with positive simulated density at the
-fitted pose.
+After reranking, `--top1-model` optionally [selects and refines a structure](../../code/search/place.py) within the first class. This step leaves class ranks and the original density CC scores unchanged.
 
-For reproducibility use the pinned CPU environment and the same CPU model.
-Switching between AMD EPYC 9754 and Intel Xeon Gold 6448H can change the
-local optimum and the order of closely scored classes even with the same
-input files and package versions. GPU fitting uses a different numerical path.
-
-The adapter sets `CRYONET_FIT_DISCOVERY=1` in the child process. This uses one
-FFT thread, breaks exact FFT score ties in rotation grid order, discards unused
-rotation volumes and preserves the reference Gaussian lookup range.
-A structure outside that range produces a warning and
-a missing score, imputed from the median of valid scores for the same map.
-If the entire pool is out of range, the ranking code warns and assigns zero
-to the density term. All other fitting errors stop the query.
-Standalone Fit keeps its default grid boundary handling.
-
-## Optional Top-1 pose
-
-The [pose initializer](../../code/search/pose_seed.py) runs after class ranking.
-It enables `CRYONET_FIT_DISCOVERY_POSE=1` only in the additional CPU Fit
-process so coordinates are sampled with the inverse rotation. It then tests
-each direction of the long axis at the fitted center and the map centroid.
-At each start, the spin grid has 30° steps. Up to three seeds separated by
-at least 60° and an unrotated start undergo rigid refinement against two
-Gaussian-smoothed maps. The selected pose maximizes the mass-weighted
-density at the atoms, with the starting fit retained as a candidate.
-This procedure does not change the ranking or its density CC values.
-
-## Standalone installation
+## Installation
 
 ```bash
 conda create -n cryonet.fit python=3.12 -y

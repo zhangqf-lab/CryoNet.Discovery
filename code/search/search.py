@@ -63,10 +63,10 @@ def retrieve(query, vectors, ids, labels):
     return select_candidates(distances, ids, labels)
 
 
-def query_resolution(dataset, query_id):
+def query_resolution(dataset, query_id, data_dir=ROOT / "data_list"):
     """Use map identity and resolution only. Never read a target label for scoring."""
     for prefix in ("intermediatetohigh", "low"):
-        path = ROOT / "data_list" / f"{prefix}_{dataset}_bench.txt"
+        path = data_dir / f"{prefix}_{dataset}_bench.txt"
         for row in path.read_text().splitlines():
             _, domain, _, _, emdb, resolution = row.split()
             if emdb + "_" + domain.split("_", 1)[1] == query_id:
@@ -74,10 +74,10 @@ def query_resolution(dataset, query_id):
     raise ValueError(f"Unknown {dataset} benchmark query {query_id!r}")
 
 
-def check_map(path, dataset, query_id):
+def check_map(path, dataset, query_id, data_dir=ROOT / "data_list"):
     """Catch ID mix-ups while allowing locally regenerated segment files."""
     expected = f"{dataset}_map/emd_5r_chimera_{query_id}.map"
-    manifest = ROOT / "data_list" / "benchmark_maps.sha256"
+    manifest = data_dir / "benchmark_maps.sha256"
     hashes = {name: digest for digest, name in
               (line.split() for line in manifest.read_text().splitlines())}
     digest = hashlib.sha256()
@@ -85,6 +85,8 @@ def check_map(path, dataset, query_id):
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     checksum = digest.hexdigest()
+    if expected not in hashes:
+        raise ValueError(f"No checksum for {expected} in {manifest}")
     if hashes[expected] != checksum:
         if checksum in hashes.values():
             raise ValueError(f"{path} belongs to a different benchmark query")
@@ -178,9 +180,10 @@ def main():
     parser.add_argument("directory", type=Path)
     parser.add_argument("filename")
     parser.add_argument("database", choices=DATABASES, type=str.lower)
+    parser.add_argument("--query-id", help="Archived query, e.g. 7546_D_1. Uses held-out weights.")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--query-id", help="Listed query, e.g. 0180_D_0. Uses held-out weights.")
-    mode.add_argument("--resolution", type=float, help="Å for new maps. Uses deployment weights.")
+    mode.add_argument("--resolution", type=float, help="Map resolution in Å. Use alone for new maps.")
+    mode.add_argument("--data-dir", type=Path, help="External query lists and checksums for --query-id")
     mode.add_argument("--retrieval-only", action="store_true", help="Skip fitting and reranking.")
     parser.add_argument("--top1-model", action="store_true",
                         help="After reranking, select and refine a member of the first class.")
@@ -203,16 +206,31 @@ def main():
             args.output /= args.database
             if args.retrieval_only:
                 args.output /= "retrieval_only"
-            elif args.resolution is not None:
+            elif args.resolution is not None and args.query_id is None:
                 args.output /= "deployment"
     resolution, held_out = args.resolution, None
     if args.query_id is not None:
-        if not benchmark:
-            parser.error("--query-id requires cath_benchmark or scope_benchmark")
+        if not benchmark or args.retrieval_only:
+            parser.error("--query-id requires reranking with cath_benchmark or scope_benchmark")
         dataset = args.database.split("_")[0]
-        resolution = query_resolution(dataset, args.query_id)
-        check_map(source, dataset, args.query_id)
-        held_out = args.query_id.split("_")[0]
+        held_out, *suffix = args.query_id.split("_")
+        weights = json.loads(Path(__file__).with_name("weights.json").read_text())
+        if (len(suffix) != 2 or not suffix[0].isalnum() or not suffix[1].isdigit()
+                or held_out not in weights["held_out"]):
+            parser.error("Expected an archived query ID with matching held-out weights, e.g. 7546_D_1")
+        if source.stem.startswith("emd_5r_chimera_") and source.stem != f"emd_5r_chimera_{args.query_id}":
+            parser.error("Map filename and --query-id disagree")
+        if resolution is None:
+            data_dir = args.data_dir or ROOT / "data_list"
+            try:
+                resolution = query_resolution(dataset, args.query_id, data_dir)
+                check_map(source, dataset, args.query_id, data_dir)
+            except FileNotFoundError as exc:
+                parser.error(f"{exc}. Supply --resolution in Å or --data-dir with query lists and checksums")
+            except ValueError as exc:
+                parser.error(str(exc))
+    elif args.data_dir is not None:
+        parser.error("--data-dir requires --query-id")
     elif benchmark and not args.retrieval_only and resolution is None:
         parser.error("Specify --query-id for the benchmark, --resolution for new maps or --retrieval-only")
     pose_dir = args.output / (source.stem + "_top1")

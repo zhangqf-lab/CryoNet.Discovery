@@ -75,10 +75,7 @@ class DensityInfo:
         return {'density': blob[density_key], 'offset': offset, 'apix': apix, 'ispg': 1}
 
     def __get_map_data_by_mrc__(self, mrc_path):
-        if __package__:
-            from .mrc_parse import MRC
-        else:
-            from mrc_parse import MRC
+        from mrc_parse import MRC
         mapfile = MRC(mrc_path)
         return {'density': mapfile.data, 'offset': mapfile.offset, 'apix': mapfile.apix, 'ispg': 1}
 
