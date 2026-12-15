@@ -57,9 +57,9 @@ bash code/run.sh /path/to/maps my_domain.mrc cath --resolution 4.2 \
 
 `--resolution` selects the shared deployment coefficients. Append `--top1-model` for a fitted atomic model. For retrieval alone use `--retrieval-only`. The three-argument command on a full gallery retains the retrieval-only behavior of the original example.
 
-### Reproduce the selected benchmark queries
+### Reproduce the benchmark rankings
 
-The four lists under [data_list](data_list) contain **490 domain queries from 219 source maps**. They include all 98 low-resolution queries. At intermediate and high resolution, the subset retains only the 392 queries for which CryoNet.Discovery ranked the reference class first. This selection favors CryoNet.Discovery. The resulting accuracies describe this selected set and cannot estimate accuracy on an independent test set. The benchmark galleries can contain the reference structures. Use these rankings for the selected comparison only.
+The four lists under [data_list](data_list) contain **490 domain queries from 219 source maps**. Accuracy on these queries does not estimate performance on an independent test set. See [benchmark design and limitations](data_list/BENCHMARK.md).
 
 | Gallery argument | Intermediate/high (≤6 Å) | Low (>6 Å) | DateDB structures | Classes |
 | --- | ---: | ---: | ---: | ---: |
@@ -88,7 +88,7 @@ bash code/run.sh inputs/cath_map emd_5r_chimera_0180_D_0.map cath_benchmark \
     --query-id 0180_D_0 --pdb-dir inputs/cath_benchmark --device cpu --workers 10
 ```
 
-`--query-id` reads the resolution and selects frozen leave-one-source-map-out coefficients. All domains of that EMDB entry were held out together when estimating those coefficients, across both databases. The coefficients were calibrated on the broader development collection before query selection. They were retained for replay. The reference class is never a ranking input. A new map should use `--resolution`. Substituting deployment coefficients for held-out coefficients changes the protocol.
+`--query-id` reads the resolution and selects frozen leave-one-source-map-out coefficients. Calibration used the broader development collection and held out all domains of the query's EMDB entry together across both databases. The reference class is never a ranking input. A new map should use `--resolution`. Substituting deployment coefficients for held-out coefficients changes the protocol.
 
 Change `--device` to `cuda` for the GPU tower. The original CATH and SCOPe galleries are fixed for all queries within each database. CPU fits for the entire set can be lengthy. For a single end-to-end check, the following command also exports the final structure.
 
@@ -131,7 +131,7 @@ done
 | `*_reranked.tsv` | One row per fitted representative, with its original class and structure ranks, native density CC and combined score. A blank CC identifies an imputed value. |
 | `*_top1/selected.pdb` and `selection.json` | Optional fitted model and the selected member, initial representative and refinement information. The selected member can differ from the representative. |
 
-The optional model uses every member of the predicted class in retrieval order, skipping byte-identical copies. A member replaces the initial representative if its overlap advantage exceeds 0.005 at ≤6 Å or 0.020 at >6 Å. For low-resolution gains in (0.005, 0.020], both poses are refined. A switch then requires at least 85% aligned coverage of the longer domain and a local correlation gain above 0.005. The thresholds were explored on the selected set.
+The optional model uses every member of the predicted class in retrieval order, skipping byte-identical copies. A member replaces the initial representative if its overlap advantage exceeds 0.005 at ≤6 Å or 0.020 at >6 Å. For low-resolution gains in (0.005, 0.020], both poses are refined. A switch then requires at least 85% aligned coverage of the longer domain and a local correlation gain above 0.005. The thresholds were explored on these benchmark queries.
 
 Use a fresh `--output` directory for each configuration. To generate only the fitted model from a matching completed ranking, use the same segmented map, resolution and gallery.
 
