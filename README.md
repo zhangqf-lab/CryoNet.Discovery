@@ -57,9 +57,9 @@ bash code/run.sh /path/to/maps my_domain.mrc cath --resolution 4.2 \
 
 `--resolution` selects the shared deployment coefficients. Append `--top1-model` for a fitted atomic model. For retrieval alone use `--retrieval-only`. The three-argument command on a full gallery retains the retrieval-only behavior of the original example.
 
-### Reproduce the benchmark rankings
+### Run inference on the supplied query lists
 
-The four lists under [data_list](data_list) contain **490 domain queries from 219 source maps**. Accuracy on these queries does not estimate performance on an independent test set. See [benchmark design and limitations](data_list/BENCHMARK.md).
+The four lists in [data_list](data_list) cover **490 domain queries from 219 source maps**. Use them to check the inference workflow and reproduce individual rankings.
 
 | Gallery argument | Intermediate/high (≤6 Å) | Low (>6 Å) | DateDB structures | Classes |
 | --- | ---: | ---: | ---: | ---: |
